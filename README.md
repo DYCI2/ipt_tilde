@@ -30,9 +30,9 @@ This object loads and runs TorchScript (`.ts`) classification models, enabling l
 
 ## 🎥 Videos & Tutorials
 
-+ [ipt~ recognizing from various instrument](https://youtu.be/w6blETQtTJE)
 + [Getting started](https://youtu.be/SyAJ3to0ohM)
 + [How to train your own models](https://youtu.be/VKHeQ4hp29s)
++ [ipt~ recognizing from various instrument](https://youtu.be/w6blETQtTJE)
 
 ## 🔗 Related Projects
 
