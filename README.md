@@ -12,12 +12,12 @@ This object loads and runs TorchScript (`.ts`) classification models, enabling l
 
 + `pipo.ipt` exposes the class names of the loaded model as the read-only attribute `ipt.classnames`: read it with `[getattr ipt.classnames]`, in `pipo~` as in `mubu.process`.
 + Fixed a crash on Windows when `@window` was set to 0 or below: the window is now at least 1 ms.
-+ A device the computer does not have (`MPS` on Windows, `CUDA` on macOS, and `CUDA` on Windows, whose version runs on the CPU) now runs on the CPU with a single console message per Max session, instead of one per object. `CUDA` on Windows used to fail to load the model.
++ IPT Overview patch accessible under `Extras` top menu in Max.
 
 ## ⚙️ Requirements
 
 + macOS 11 or later with an Apple Silicon processor (M1 or later — Intel Macs are not supported),
-  **or** Windows 10/11 on an x64 CPU with AVX2 (any desktop CPU from roughly 2013 onward)
+  **or** Windows 10/11 on an x64 CPU with AVX2
 + Max 8.6 or later / Max 9.0.3 or later
 
 ## 💾 Installation
