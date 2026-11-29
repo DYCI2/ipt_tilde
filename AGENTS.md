@@ -116,9 +116,14 @@ README "NEW vX.Y.Z" heading is updated by hand.
 
 **Arguments:** `ipt~ <model> [device]`. `<model>` is a path to a `.ts` file
 (absolute, or a name found through Max's search path). `[device]` is `CPU`
-(default), `CUDA` or `MPS`. A device the platform cannot have (MPS off macOS,
-CUDA on macOS) falls back to CPU with a console warning, in both externals, so
-patches saved on a Mac open on a PC.
+(default), `CUDA` or `MPS`. A device the platform cannot have falls back to
+CPU, in both externals, so patches saved on a Mac open on a PC: MPS off macOS,
+CUDA on macOS, and CUDA on Windows too, because libipt links the CPU-only
+libtorch there (`+cpu` zip). The notice is printed once per device and per Max
+session (`first_device_fallback` / `ipt_first_device_fallback`), not per
+instance: the help patch alone creates several. `ipt~` posts it as plain
+information (`cout`), not a warning, since it is expected on Windows; PiPo has
+only `signalWarning`.
 
 **Attributes** (all settable at runtime):
 

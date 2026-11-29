@@ -117,6 +117,16 @@ inline std::map<std::string, std::vector<std::string>> &ipt_classnames_table ()
   return table;
 }
 
+// True the first time a device falls back to the CPU in this process: the
+// warning is printed once per device, not by every module instance nor at
+// every streamAttributes (which runs again at each DSP start or process run).
+inline bool ipt_first_device_fallback (ipt_device device)
+{
+  static std::atomic<bool> shown[3];  // static storage: zero-initialized
+  const int i = static_cast<int>(device);
+  return i >= 0 && i < 3 && !shown[i].exchange(true);
+}
+
 // Read-only attribute ipt.classnames: the class names of the loaded model, in
 // class index order (read with getipt.classnames).
 // A host may answer an attribute query from another instance of the module
@@ -391,18 +401,24 @@ public:
       }
 
       // patches move between Macs and PCs: a device this platform cannot have
-      // (MPS is Apple-only, macOS has no CUDA) runs on the CPU instead of
-      // failing the model load
+      // runs on the CPU instead of failing the model load. MPS is Apple-only,
+      // macOS has no CUDA, and the Windows build links the CPU-only libtorch
+      // (libipt downloads the +cpu zip), so CUDA cannot load there either.
+      // PiPo has no information channel, so this stays a warning, printed once.
 #if defined(__APPLE__)
       if (device == IPT_DEVICE_CUDA)
       {
-        signalWarning("CUDA is not available on macOS, using CPU");
+        if (ipt_first_device_fallback(device))
+          signalWarning("CUDA is not available on macOS: running on CPU");
         device = IPT_DEVICE_CPU;
       }
 #else
-      if (device == IPT_DEVICE_MPS)
+      if (device == IPT_DEVICE_MPS || device == IPT_DEVICE_CUDA)
       {
-        signalWarning("MPS is only available on macOS, using CPU");
+        if (ipt_first_device_fallback(device))
+          signalWarning(device == IPT_DEVICE_MPS
+                        ? "MPS is only available on macOS: running on CPU"
+                        : "this Windows build runs on CPU only (no CUDA): running on CPU");
         device = IPT_DEVICE_CPU;
       }
 #endif

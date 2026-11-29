@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <optional>
 #include "c74_min.h"
+#include <atomic>
 #include <chrono>
 #include <cctype>
 
@@ -22,6 +23,15 @@ namespace {
             if (v[i] > v[index]) index = i;
         }
         return index;
+    }
+
+    // True the first time a device falls back to the CPU in this Max session:
+    // the notice is printed once per device, not by every instance (the help
+    // patch alone creates several).
+    bool first_device_fallback(ipt_device device) {
+        static std::atomic<bool> shown[3];  // static storage: zero-initialized
+        const int i = static_cast<int>(device);
+        return i >= 0 && i < 3 && !shown[i].exchange(true);
     }
 } // namespace
 
@@ -139,7 +149,7 @@ public:
     outlet<> dumpout{this, "(any) dumpout", "Outputs miscellaneous data like latency and class names."};
 
     argument<symbol> model_path_arg {this, "model", "Filepath to the TorchScript model to load. This argument is required. Use absolute path for your model or add your model to the Max file preferences list." };
-    argument<symbol> device_arg {this, "device", "Device to use for inference: 'CPU', 'CUDA', or 'MPS'. Optional, defaults to 'CPU'." };
+    argument<symbol> device_arg {this, "device", "Device to use for inference: 'CPU', 'MPS' or 'CUDA'. Optional, defaults to 'CPU'. 'MPS' (Apple Silicon GPU) runs on macOS; the Windows version runs on the CPU. A device the computer does not have runs on the CPU, with a single console message." };
 
     explicit ipt_tilde(const atoms& args = {}) {
         // min-api builds one argument-less instance per class for reflection: it
@@ -152,16 +162,23 @@ public:
             auto model_path = parse_model_path(args);
             auto device = parse_device_type(args);
             // Patches move between Macs and PCs: a device this platform cannot have
-            // (MPS is Apple-only, macOS has no CUDA) runs on the CPU instead of
-            // failing the model load.
+            // runs on the CPU instead of failing the model load. MPS is Apple-only,
+            // macOS has no CUDA, and the Windows build links the CPU-only libtorch
+            // (libipt downloads the +cpu zip), so CUDA cannot load there either.
+            // This is expected behaviour, not an error: posted as information, once.
 #if defined(__APPLE__)
             if (device == IPT_DEVICE_CUDA) {
-                cwarn << "CUDA is not available on macOS, using CPU" << endl;
+                if (first_device_fallback(device))
+                    cout << "CUDA is not available on macOS: running on CPU" << endl;
                 device = IPT_DEVICE_CPU;
             }
 #else
-            if (device == IPT_DEVICE_MPS) {
-                cwarn << "MPS is only available on macOS, using CPU" << endl;
+            if (device == IPT_DEVICE_MPS || device == IPT_DEVICE_CUDA) {
+                if (first_device_fallback(device))
+                    cout << (device == IPT_DEVICE_MPS
+                                 ? "MPS is only available on macOS: running on CPU"
+                                 : "this Windows build runs on CPU only (no CUDA): running on CPU")
+                         << endl;
                 device = IPT_DEVICE_CPU;
             }
 #endif
