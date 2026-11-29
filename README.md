@@ -14,12 +14,6 @@ This object loads and runs TorchScript (`.ts`) classification models, enabling l
 + Fixed a crash on Windows when `@window` was set to 0 or below: the window is now at least 1 ms.
 + A device the computer does not have (`MPS` on Windows, `CUDA` on macOS, and `CUDA` on Windows, whose version runs on the CPU) now runs on the CPU with a single console message per Max session, instead of one per object. `CUDA` on Windows used to fail to load the model.
 
-### v1.2.1
-
-+ `pipo.iptseg` turns the output of `pipo.ipt` into labelled segments for automatic annotation in MuBu (`mubu.process ... ipt:iptseg`), with the same filtering as the [IPT Vamp plug-in](https://github.com/Ircam-Partiels/ipt-vamp-plugin) plus `@mindur`, `@confidence` and `@gap`.
-+ Windows version is now officially supported and distributed! See requirements below.
-+ `MPS` and `CUDA` falls back to `CPU` with a warning instead of failing to load the model.
-
 ## ⚙️ Requirements
 
 + macOS 11 or later with an Apple Silicon processor (M1 or later — Intel Macs are not supported),
@@ -29,7 +23,7 @@ This object loads and runs TorchScript (`.ts`) classification models, enabling l
 ## 💾 Installation
 
 + **Go to [Releases](https://github.com/DYCI2/ipt_tilde/releases/latest) and download the latest version of ipt~**
-+ Run the installer depending on your version of Max and follow the instructions
++ Drag and drop the ipt_tilde folder into your Packages folder
 
 ## 🎥 Videos & Tutorials
 
