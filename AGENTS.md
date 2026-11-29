@@ -5,7 +5,7 @@ chat assistant fed with repository context) helping someone build, debug or
 extend the `ipt~` Max/MSP external and the `pipo.ipt` MuBu module. It states how
 the pieces fit together, the rules that are not obvious from the code, and the
 traps that cost the most time. Everything here was checked against the `dev`
-branch at v1.2.0. When this file and the code disagree, the code wins.
+branch at v1.2.2. When this file and the code disagree, the code wins.
 
 Humans: the README is the friendlier entry point. This file is denser on purpose.
 
@@ -20,6 +20,7 @@ audio, plus a CLI example, all consuming the same C library:
 |---|---|---|---|
 | `ipt~` | `ipt_tilde/ipt_tilde.cpp` | min-api (C++ Max SDK) | signal-rate object: audio in, class index / name / distribution out |
 | `pipo.ipt` | `pipo.ipt/PiPoIPT.h`, `pipo.ipt/pipo.ipt.cpp` | pipo-sdk | PiPo module for MuBu hosts: `pipo~` (real time) and `mubu.process` (offline) |
+| `pipo.iptseg` | `pipo.iptseg/PiPoIPTSeg.h`, `pipo.iptseg/pipo.iptseg.cpp` | pipo-sdk | PiPo module chained after `ipt`: turns distributions into time-tagged segments (Class, Score, Occurrences, Duration); no libipt, no torch |
 | `ipt_example` | `app/ipt_example/main.cpp` | plain C | smallest possible consumer of the C ABI; used by CI as a runtime check |
 | libipt | `libipt/` (git submodule) | CMake, libtorch 2.4.1 | the inference core behind a C ABI: `libipt/include/ipt.h` |
 
@@ -33,9 +34,11 @@ own `AGENTS.md`. This repo never touches torch directly: everything goes through
 ## 2. Repository map
 
 ```
-CMakeLists.txt        root: PACKAGE_VERSION (single source of the version), adds libipt, app, ipt_tilde, pipo.ipt
+CMakeLists.txt        root: IPT_VERSION (single source of the version), adds libipt, app, ipt_tilde, pipo.ipt
 ipt_tilde/            ipt~ source, its CMake, a min-api unit test (ipt_tilde_test.cpp)
 pipo.ipt/             PiPoIPT.h (the module), pipo.ipt.cpp (Max wrapper), demo patch, PiPoIPT_schema.md
+pipo.iptseg/          PiPoIPTSeg.h (segmenter on pipo.ipt output), pipo.iptseg.cpp (Max wrapper); uses pipo.ipt/pipo-sdk
+javascript/           ipt.labels.js: writes class names as MuBu labels on a pipo.iptseg track
 app/ipt_example/      CLI consumer of ipt.h
 libipt/               submodule, tracked on its `dev` branch (.gitmodules: branch = dev)
 min-api/              submodule, Cycling '74 min-api
@@ -99,9 +102,13 @@ Facts that matter when a build fails:
 
 ### Version
 
-`set(PACKAGE_VERSION "x.y.z")` in the root `CMakeLists.txt` is the only place
+`set(IPT_VERSION "x.y.z")` in the root `CMakeLists.txt` is the only place
 to bump. It is passed to `ipt~` as the `IPT_PACKAGE_VERSION` define and printed
-in the console banner; the README "NEW vX.Y.Z" heading is updated by hand.
+in the console banner, and copied into `PACKAGE_VERSION` for min-api (bundle
+`Info.plist`, Windows `verinfo.rc`). Never stamp `PACKAGE_VERSION` itself into
+code: on Windows min-api's `max-package.cmake` rewrites it in place as `1,2,2`
+for the version resource, which is how v1.2.1 printed `ipt~ v1,2,1` there. The
+README "NEW vX.Y.Z" heading is updated by hand.
 
 ---
 
@@ -109,7 +116,14 @@ in the console banner; the README "NEW vX.Y.Z" heading is updated by hand.
 
 **Arguments:** `ipt~ <model> [device]`. `<model>` is a path to a `.ts` file
 (absolute, or a name found through Max's search path). `[device]` is `CPU`
-(default), `CUDA` or `MPS`.
+(default), `CUDA` or `MPS`. A device the platform cannot have falls back to
+CPU, in both externals, so patches saved on a Mac open on a PC: MPS off macOS,
+CUDA on macOS, and CUDA on Windows too, because libipt links the CPU-only
+libtorch there (`+cpu` zip). The notice is printed once per device and per Max
+session (`first_device_fallback` / `ipt_first_device_fallback`), not per
+instance: the help patch alone creates several. `ipt~` posts it as plain
+information (`cout`), not a warning, since it is expected on Windows; PiPo has
+only `signalWarning`.
 
 **Attributes** (all settable at runtime):
 
@@ -151,7 +165,7 @@ host as `ipt.<name>`:
 | Attribute | Default | Meaning |
 |---|---|---|
 | `model` | "" | path to the `.ts`; relative names are resolved against Max's search path; spaces and quotes are handled |
-| `device` | CPU | CPU / CUDA / MPS |
+| `device` | CPU | CPU / CUDA / MPS; falls back to CPU as in `ipt~` |
 | `sensitivity` | 0.5 | as in `ipt~` |
 | `sensitivityrange` | 500 | ms |
 | `threshold` | −80 | dB |
@@ -160,6 +174,12 @@ host as `ipt.<name>`:
 | `period` | 0 | ms, paced on the frame time |
 | `offline` | 0 | 1 forces batch mode |
 | `threads` | 0 | torch intra-op threads; 0 = torch default; process-global and only effective before the first model load in the Max process |
+| `classnames` | (empty) | **read-only**: class names of the loaded model, in class index order; empty until the model has been loaded (after a `mubu.process` run; with `pipo~`, once DSP is on). Read it with `[getattr ipt.classnames]` or `getattr()` in JS: the MuBu hosts accept `getipt.<attr>` messages but send no reply, for every attribute |
+
+`classnames` is kept in a process-wide table keyed by the resolved model path,
+not in the attribute itself: `mubu.process` answers attribute queries from a
+different copy of the chain than the one that loaded the model, and every copy
+shares the model path.
 
 Output: one frame per inference with `num_classes` columns, labelled with the
 class names, at rate `sr / maxFrames`.
@@ -185,6 +205,21 @@ thread while the worker may be inside `ipt_process`; libipt tolerates that
 because they touch disjoint state, the same pattern `ipt~` uses.
 
 `pipo.ipt/PiPoIPT_schema.md` documents the module in more detail.
+
+### `pipo.iptseg`
+
+A pure PiPo segmenter chained after `ipt` (`ipt:iptseg`), or run with
+`mubu.process` on a stored `ipt` distribution track (re-segmenting is then
+instant, no model forward). Each frame votes for its argmax class; consecutive
+votes for the same class form one segment, as in the IPT Vamp plug-in.
+Attributes: `confidence` (frames below it do not vote, default 0; the only
+confidence filter in a MuBu chain, `ipt.confidence` is not applied), `mindur` (ms a new class must last before it takes over; shorter
+runs are absorbed, default 0), `gap` (ms without a vote that ends a segment, never less than
+1.5 input frames, default 50), `offset` (ms added to segment times).
+Output: one time-tagged frame per segment at its start, emitted when it ends:
+`Class Score Occurrences Duration` (Score is the mean top probability).
+PiPo frames carry no symbols, so labels are written afterwards by
+`javascript/ipt.labels.js` (`extradata label` + `setlabel` to `mubu.track`).
 
 ---
 
@@ -234,9 +269,15 @@ that exists on the libipt remote.
 requests, by hand, and **twice a week on a schedule** (Mon and Thu 05:00 UTC).
 Two jobs:
 
-- macOS 14 (Apple Silicon): configure, build, check that both `.mxo` bundles
-  and the CLI exist, run the CLI against `libipt/tests/dummy.ts`, `ctest`.
-- Windows: same, with `.mxe64` files and the DLL closure in `support/`.
+- macOS 26 (Apple Silicon, `macos-26`, pinned; `macos-14` was retired on
+  2026-11-02): configure, build, check that both `.mxo` bundles
+  and the CLI exist, run the CLI against `libipt/tests/dummy.ts`, `ctest`;
+  then uploads `externals/*.mxo` as a tarball (keeps permissions and the
+  ad-hoc signature) in the `ipt_tilde-macos-arm64` artifact (14 days, not on
+  scheduled runs).
+- Windows: same, with `.mxe64` files and the DLL closure in `support/`; then
+  uploads `externals/*.mxe64` + `support/` as the `ipt_tilde-windows-x64`
+  artifact (14 days, unsigned, not on scheduled runs).
 
 libtorch is cached with a fixed key per platform. GitHub evicts caches unread
 for 7 days; the schedule exists to keep them warm because a cold cache means a
@@ -265,7 +306,7 @@ The remaining Node 20 deprecation warnings come from `actions/checkout@v4` and
 - Keep the two externals' attribute names and semantics aligned; users move
   between them.
 - Add a README bullet under the current "NEW vX.Y.Z" heading for anything
-  user-visible, and bump `PACKAGE_VERSION` only when the maintainer says so.
+  user-visible, and bump `IPT_VERSION` only when the maintainer says so.
 - License is CC-BY-NC-4.0 (non-commercial); credits go in the `ipt~` console
   banner (`maxclass_setup`) and the README, not in per-object stamps that no
   one sees.
