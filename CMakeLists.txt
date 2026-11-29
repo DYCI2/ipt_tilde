@@ -27,12 +27,14 @@ add_subdirectory(libipt)
 # Standalone CLI example (ported to the C ABI).
 add_subdirectory(app/ipt_example)
 
-# min-api config
-# max-package.cmake generates a verinfo.rc on Windows from PACKAGE_VERSION; with
-# no package-info.json in this repo the variable would be empty and its
-# string(REPLACE) hard-errors. Also stamped into the ipt~ console banner
-# (IPT_PACKAGE_VERSION define), so this is the single place to bump.
-set(PACKAGE_VERSION "1.2.2")
+# Package version: the single place to bump.
+# IPT_VERSION is stamped into the ipt~ console banner (IPT_PACKAGE_VERSION define).
+# PACKAGE_VERSION feeds min-api: max-package.cmake generates a verinfo.rc on
+# Windows from it (with no package-info.json in this repo it would be empty and
+# its string(REPLACE) hard-errors), and rewrites it in place as "1,2,2" for that
+# resource, so the banner must not read PACKAGE_VERSION after the include below.
+set(IPT_VERSION "1.2.2")
+set(PACKAGE_VERSION "${IPT_VERSION}")
 include(${CMAKE_SOURCE_DIR}/min-api/script/min-package.cmake)
 set(C74_MIN_API_DIR ${CMAKE_SOURCE_DIR}/min-api)
 set(C74_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/externals)

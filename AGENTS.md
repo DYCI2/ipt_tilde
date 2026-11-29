@@ -34,7 +34,7 @@ own `AGENTS.md`. This repo never touches torch directly: everything goes through
 ## 2. Repository map
 
 ```
-CMakeLists.txt        root: PACKAGE_VERSION (single source of the version), adds libipt, app, ipt_tilde, pipo.ipt
+CMakeLists.txt        root: IPT_VERSION (single source of the version), adds libipt, app, ipt_tilde, pipo.ipt
 ipt_tilde/            ipt~ source, its CMake, a min-api unit test (ipt_tilde_test.cpp)
 pipo.ipt/             PiPoIPT.h (the module), pipo.ipt.cpp (Max wrapper), demo patch, PiPoIPT_schema.md
 pipo.iptseg/          PiPoIPTSeg.h (segmenter on pipo.ipt output), pipo.iptseg.cpp (Max wrapper); uses pipo.ipt/pipo-sdk
@@ -102,9 +102,13 @@ Facts that matter when a build fails:
 
 ### Version
 
-`set(PACKAGE_VERSION "x.y.z")` in the root `CMakeLists.txt` is the only place
+`set(IPT_VERSION "x.y.z")` in the root `CMakeLists.txt` is the only place
 to bump. It is passed to `ipt~` as the `IPT_PACKAGE_VERSION` define and printed
-in the console banner; the README "NEW vX.Y.Z" heading is updated by hand.
+in the console banner, and copied into `PACKAGE_VERSION` for min-api (bundle
+`Info.plist`, Windows `verinfo.rc`). Never stamp `PACKAGE_VERSION` itself into
+code: on Windows min-api's `max-package.cmake` rewrites it in place as `1,2,2`
+for the version resource, which is how v1.2.1 printed `ipt~ v1,2,1` there. The
+README "NEW vX.Y.Z" heading is updated by hand.
 
 ---
 
@@ -297,7 +301,7 @@ The remaining Node 20 deprecation warnings come from `actions/checkout@v4` and
 - Keep the two externals' attribute names and semantics aligned; users move
   between them.
 - Add a README bullet under the current "NEW vX.Y.Z" heading for anything
-  user-visible, and bump `PACKAGE_VERSION` only when the maintainer says so.
+  user-visible, and bump `IPT_VERSION` only when the maintainer says so.
 - License is CC-BY-NC-4.0 (non-commercial); credits go in the `ipt~` console
   banner (`maxclass_setup`) and the README, not in per-object stamps that no
   one sees.

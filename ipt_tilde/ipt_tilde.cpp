@@ -142,6 +142,12 @@ public:
     argument<symbol> device_arg {this, "device", "Device to use for inference: 'CPU', 'CUDA', or 'MPS'. Optional, defaults to 'CPU'." };
 
     explicit ipt_tilde(const atoms& args = {}) {
+        // min-api builds one argument-less instance per class for reflection: it
+        // has no model and must not report one missing in the Max console.
+        if (dummy()) {
+            return;
+        }
+
         try {
             auto model_path = parse_model_path(args);
             auto device = parse_device_type(args);
