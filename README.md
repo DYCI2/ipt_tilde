@@ -8,7 +8,12 @@ ipt~ is a Max/MSP external object for real-time classification of instrumental p
 
 This object loads and runs TorchScript (`.ts`) classification models, enabling low latency inference on CPU and MPS devices. The package also includes `pipo.ipt`, the official PiPo module, which brings the same recognition to MuBu, both in real time and offline.
 
-## 💡 NEW v1.2.1
+## 💡 NEW v1.2.2
+
++ `pipo.ipt` exposes the class names of the loaded model as the read-only attribute `ipt.classnames`: read it with `[getattr ipt.classnames]`, in `pipo~` as in `mubu.process`.
++ Fixed a crash on Windows when `@window` was set to 0 or below: the window is now at least 1 ms.
+
+### v1.2.1
 
 + `pipo.iptseg` turns the output of `pipo.ipt` into labelled segments for automatic annotation in MuBu (`mubu.process ... ipt:iptseg`), with the same filtering as the [IPT Vamp plug-in](https://github.com/Ircam-Partiels/ipt-vamp-plugin) plus `@mindur`, `@confidence` and `@gap`.
 + Windows version is now officially supported and distributed! See requirements below.
