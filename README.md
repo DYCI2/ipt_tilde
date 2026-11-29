@@ -21,9 +21,12 @@ This object loads and runs TorchScript (`.ts`) classification models, enabling l
 + Max 8.6 or later / Max 9.0.3 or later
 
 ## 💾 Installation
-
-+ **Go to [Releases](https://github.com/DYCI2/ipt_tilde/releases/latest) and download the latest version of ipt~**
-+ Drag and drop the ipt_tilde folder into your Packages folder
++ Download the package
++ Unzip it and move the `ipt_tilde` folder into your Max `Packages` folder:
+  + macOS: `~/Documents/Max 9/Packages/` (or `Max 8/Packages/`)
+  + Windows: `Documents\Max 9\Packages\` (or `Max 8\Packages\`)
++ If an older version is there, delete its `ipt_tilde` folder first
++ Restart Max, then open the help of `ipt~`
 
 ## 🎥 Videos & Tutorials
 
