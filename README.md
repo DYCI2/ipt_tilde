@@ -8,7 +8,12 @@ ipt~ is a Max/MSP external object for real-time classification of instrumental p
 
 This object loads and runs TorchScript (`.ts`) classification models, enabling low latency inference on CPU and MPS devices. The package also includes `pipo.ipt`, the official PiPo module, which brings the same recognition to MuBu, both in real time and offline.
 
-## 💡 NEW v1.2.2
+## 💡 NEW v1.2.4
+
++ ipt~ is now available on the [Max Package Manager](https://cycling74.com/packages/ipt_tilde): in Max, open the Package Manager and search for "ipt_tilde".
++ Same code as v1.2.2: the version number now matches the Package Manager, which had already published a 1.2.3.
+
+### v1.2.2
 
 + `pipo.ipt` exposes the class names of the loaded model as the read-only attribute `ipt.classnames`: read it with `[getattr ipt.classnames]`, in `pipo~` as in `mubu.process`.
 + Fixed a crash on Windows when `@window` was set to 0 or below: the window is now at least 1 ms.
@@ -21,7 +26,8 @@ This object loads and runs TorchScript (`.ts`) classification models, enabling l
 + Max 8.6 or later / Max 9.0.3 or later
 
 ## 💾 Installation
-+ Download the package
++ **From Max:** open the Package Manager, search for "ipt_tilde" and click Install
++ **Or by hand:** download the package from [Releases](https://github.com/DYCI2/ipt_tilde/releases/latest)
 + Unzip it and move the `ipt_tilde` folder into your Max `Packages` folder:
   + macOS: `~/Documents/Max 9/Packages/` (or `Max 8/Packages/`)
   + Windows: `Documents\Max 9\Packages\` (or `Max 8\Packages\`)

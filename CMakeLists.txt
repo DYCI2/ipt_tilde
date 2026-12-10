@@ -33,7 +33,7 @@ add_subdirectory(app/ipt_example)
 # Windows from it (with no package-info.json in this repo it would be empty and
 # its string(REPLACE) hard-errors), and rewrites it in place as "1,2,2" for that
 # resource, so the banner must not read PACKAGE_VERSION after the include below.
-set(IPT_VERSION "1.2.2")
+set(IPT_VERSION "1.2.4")
 set(PACKAGE_VERSION "${IPT_VERSION}")
 include(${CMAKE_SOURCE_DIR}/min-api/script/min-package.cmake)
 set(C74_MIN_API_DIR ${CMAKE_SOURCE_DIR}/min-api)
